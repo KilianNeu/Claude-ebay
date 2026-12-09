@@ -1,0 +1,62 @@
+name: Handys
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry:
+        description: "Testlauf: nichts per ntfy senden, nichts speichern"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "4,24,44 * * * *"   # alle 20 Minuten; ohne eigene Handy-Keys nur der Lauf zur vollen Stunde
+
+permissions:
+  contents: write   # Verlauf und gemeldete Angebote auf den Branch "handy" schreiben
+
+concurrency:
+  group: handy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verlauf laden
+        run: |
+          if git fetch --depth=1 origin handy; then
+            git worktree add --detach state FETCH_HEAD
+          else
+            git worktree add --orphan -b handy state
+          fi
+      - name: Handys von eBay holen
+        env:
+          EBAY_CLIENT_ID: ${{ secrets.EBAY_CLIENT_ID }}
+          EBAY_CLIENT_SECRET: ${{ secrets.EBAY_CLIENT_SECRET }}
+          EBAY_HANDY_CLIENT_ID: ${{ secrets.EBAY_HANDY_CLIENT_ID }}
+          EBAY_HANDY_CLIENT_SECRET: ${{ secrets.EBAY_HANDY_CLIENT_SECRET }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_TOPIC_HANDY: ${{ secrets.NTFY_TOPIC_HANDY }}
+          HANDY_STATE: state
+          HANDY_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          HANDY_DRY: ${{ inputs.dry && '1' || '' }}
+          PAGE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: node scripts/handy.mjs
+      - name: Verlauf speichern
+        if: ${{ !inputs.dry }}
+        working-directory: state
+        run: |
+          [ -f handy.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A .
+          git diff --cached --quiet && exit 0
+          # Nur den aktuellen Stand behalten, damit der Branch nicht wächst
+          git checkout -q --orphan snapshot
+          git commit -q -m "Handys $(date -u +%FT%TZ)"
+          git push -q -f origin HEAD:refs/heads/handy

@@ -152,7 +152,7 @@
 <div class="wrap">
   <header>
     <h1>eBay-Schnäppchen</h1>
-    <p class="sub">Grafikkarten, Mini-PCs und Arbeitsspeicher bei eBay (gebraucht und neu), die mindestens 15 % unter dem Marktpreis liegen – inkl. Versand, nur aus Deutschland. Defektes, Zubehör und Verkäufer mit weniger als 10 Bewertungen oder unter 97 % positiv sind herausgefiltert.</p>
+    <p class="sub">Grafikkarten, Mini-PCs, Arbeitsspeicher und Handys bei eBay (gebraucht und neu), die mindestens 15 % unter dem Marktpreis liegen – inkl. Versand, nur aus Deutschland. Defektes, Zubehör und Verkäufer mit weniger als 10 Bewertungen oder unter 97 % positiv sind herausgefiltert.</p>
     <div class="status" id="status">Lade Angebote …</div>
   </header>
 
@@ -165,6 +165,7 @@
     <button class="tab" role="tab" id="tabbtn-ministat" aria-controls="tab-ministat" data-tab="ministat">Mini-PC-Statistik</button>
     <button class="tab" role="tab" id="tabbtn-ram" aria-controls="tab-ram" data-tab="ram">RAM</button>
     <button class="tab" role="tab" id="tabbtn-ramstat" aria-controls="tab-ramstat" data-tab="ramstat">RAM-Statistik</button>
+    <button class="tab" role="tab" id="tabbtn-handy" aria-controls="tab-handy" data-tab="handy">Handys</button>
     <button class="tab" role="tab" id="tabbtn-tabellen" aria-controls="tab-tabellen" data-tab="tabellen">Tabellen</button>
   </nav>
 
@@ -433,6 +434,47 @@
       </table>
     </div>
   </div>
+  </section>
+
+  <section id="tab-handy" role="tabpanel" aria-labelledby="tabbtn-handy" hidden>
+  <h2>Handys</h2>
+  <p class="sub" style="margin-bottom:12px">Pixel 10 Pro XL und vergleichbare Flaggschiffe zum Selberkaufen, neu und gebraucht.
+    Schnäppchen liegen mindestens 15 % unter dem Marktpreis desselben Modells und derselben Speichergröße
+    (bei wenig Angeboten unter einer festen Obergrenze). Neue Schnäppchen und Auktionen in der letzten Stunde kommen per ntfy.</p>
+  <div class="status" id="hyStatus">Lade Handys …</div>
+  <div class="controls"><div class="chips" id="hyChips"></div></div>
+  <div class="controls">
+    <select id="hyType" aria-label="Angebotsformat">
+      <option value="all">Alle Formate</option>
+      <option value="bin">Nur Sofort-Kaufen</option>
+      <option value="auction">Nur Auktionen</option>
+    </select>
+    <select id="hyCond" aria-label="Zustand">
+      <option value="all">Neu und gebraucht</option>
+      <option value="used">Nur gebraucht</option>
+      <option value="new">Nur neu</option>
+    </select>
+    <select id="hySort" aria-label="Sortierung">
+      <option value="discount">Größter Rabatt</option>
+      <option value="price">Niedrigster Preis</option>
+      <option value="ending">Endet bald</option>
+    </select>
+  </div>
+  <div class="grid" id="hyGrid"></div>
+
+  <h3 style="font-size:15px;margin:24px 0 8px">Marktpreise</h3>
+  <p class="sub" style="margin-bottom:8px">Referenz ist der Median der beobachteten Auktions-Endpreise (ab 5 Verkäufen),
+    sonst der Median der gebrauchten Sofort-Kaufen-Angebote. Grenze = höchster Preis, der noch als Schnäppchen zählt.</p>
+  <div class="tablewrap"><table class="sales">
+    <thead><tr><th>Markt</th><th>Referenz</th><th>Grenze</th><th>Günstigster Sofortkauf</th><th>Angebote</th><th>Verkauft (Median)</th></tr></thead>
+    <tbody id="hyMarkets"></tbody>
+  </table></div>
+
+  <h3 style="font-size:15px;margin:20px 0 8px">Günstige Angebote, die ausgefiltert wurden</h3>
+  <div class="tablewrap"><table class="sales">
+    <thead><tr><th>Preis</th><th>Modell</th><th>Grund</th><th>Angebot</th></tr></thead>
+    <tbody id="hyRejected"></tbody>
+  </table></div>
   </section>
 
   <section id="tab-tabellen" role="tabpanel" aria-labelledby="tabbtn-tabellen" hidden>
@@ -1464,6 +1506,97 @@ document.getElementById("dtCsv").onclick = () => {
   const a = el("a", { href: URL.createObjectURL(blob), download: `${dt.cat}-${dt.table}.csv` });
   document.body.append(a); a.click(); a.remove();
 };
+
+// ---- Handys ----
+const hy = { data: null, model: "all", type: "all", cond: "all", sort: "discount" };
+const gbName = (v) => (v === 1024 ? "1 TB" : v ? `${v} GB` : null);
+
+function hyCard(d) {
+  const lowSeller = d.seller?.score != null && d.seller.score < 20;
+  const meta = el("div", { class: "meta" },
+    el("span", { class: "tag" + (d.auction ? " auction" : "") }, d.auction ? `Auktion · aktuelles Gebot · ${d.bids} Gebot${d.bids === 1 ? "" : "e"}` : "Sofort-Kaufen"),
+    d.endsAt ? el("span", { class: "tag" }, timeLeft(d.endsAt)) : null,
+    d.bestOffer ? el("span", { class: "tag offer" }, "Preisvorschlag") : null,
+    d.storage ? el("span", { class: "tag" }, gbName(d.storage)) : null,
+    d.condition ? el("span", { class: "tag" }, d.condition) : null,
+    d.seller?.score != null ? el("span", { class: "tag" }, `Verkäufer: ${d.seller.score} Bew.`) : null);
+  const rows = [
+    d.reference ? el("div", { class: "mkrow" }, el("span", {}, `Marktpreis ${d.market}`, el("span", { style: "display:block;font-size:11px;color:var(--muted)" },
+      d.basis.startsWith("sold") ? "Median beobachteter Auktions-Endpreise" : "Median der gebrauchten Sofortkäufe")), el("b", {}, euro0(d.reference))) : null,
+    el("div", { class: "mkrow" }, el("span", {}, "Schnäppchen-Grenze"), el("b", {}, euro0(d.limit))),
+    d.auction ? el("div", { class: "hint good" },
+      `Höchstgebot bis zur Grenze: ${euro0(d.limit - (d.shipping ?? 0))}` + (d.shipping ? ` (+ ${euro0(d.shipping)} Versand)` : "")) : null,
+    lowSeller ? el("div", { class: "hint bad" }, "Wenige Bewertungen – nur über eBay mit Käuferschutz bezahlen") : null,
+  ];
+  return el("article", { class: "card" },
+    el("a", { class: "cardlink", href: d.url, target: "_blank", rel: "noopener" },
+      el("div", { class: "thumb", style: d.image ? `background-image:url("${encodeURI(d.image)}")` : "" },
+        d.discount > 0 ? el("span", { class: "badge" }, `−${d.discount} %`) : null),
+      el("div", { class: "body" },
+        el("div", { class: "title" }, d.title), meta,
+        el("div", { class: "price" }, eur.format(d.price)),
+        el("div", { class: "ref" }, `inkl. Versand · ${d.model}${d.auction && d.discount == null ? " · Gebot steigt noch" : ""}`))),
+    el("div", { class: "mkwrap" }, el("div", { class: "mk" }, ...rows)));
+}
+
+function hyRender() {
+  const d = hy.data;
+  if (!d) return;
+  const live = d.deals.filter((x) => !x.endsAt || Date.parse(x.endsAt) > Date.now());
+  const list = live.filter((x) => (hy.model === "all" || x.model === hy.model)
+    && (hy.type === "all" || (hy.type === "auction") === x.auction)
+    && (hy.cond === "all" || (hy.cond === "new") === x.isNew));
+  const by = { discount: (a, b) => (b.discount ?? -1e9) - (a.discount ?? -1e9), price: (a, b) => a.price - b.price, ending: (a, b) => endOrder(a, b) || a.price - b.price };
+  list.sort(by[hy.sort]);
+  document.getElementById("hyGrid").replaceChildren(...(list.length ? list.map(hyCard)
+    : [el("p", { class: "empty" }, live.length ? "Keine Angebote für diesen Filter." : "Gerade keine Schnäppchen.")]));
+  const models = ["all", ...d.models.map((m) => m.model)];
+  document.getElementById("hyChips").replaceChildren(...models.map((key) => {
+    const n = live.filter((x) => key === "all" || x.model === key).length;
+    const b = el("button", { class: "chip", "aria-pressed": String(hy.model === key) }, `${key === "all" ? "Alle" : key} (${n})`);
+    b.onclick = () => { hy.model = key; hyRender(); };
+    return b;
+  }));
+}
+
+async function hyLoad() {
+  try {
+    const res = await fetch("data/handy.json", { cache: "no-store" });
+    if (!res.ok) throw new Error();
+    hy.data = await res.json();
+  } catch {
+    document.getElementById("hyStatus").textContent = "Noch keine Handy-Daten – sie kommen nach dem ersten Lauf des Workflows „Handys“.";
+    return;
+  }
+  const d = hy.data;
+  document.getElementById("hyStatus").textContent = `Stand: ${new Date(d.updatedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}`
+    + ` · ${d.offerCount ?? 0} Angebote ausgewertet · ${d.deals.length} Schnäppchen`;
+  const rows = [];
+  for (const m of d.models) {
+    rows.push(m);
+    for (const x of d.markets.filter((x) => x.model === m.model)) rows.push(x);
+  }
+  const limitOf = (m) => Math.min(...[m.referenceUsed ? m.referenceUsed * d.dealThreshold : Infinity, m.maxPrice ?? Infinity]);
+  document.getElementById("hyMarkets").replaceChildren(...(rows.length ? rows.map((m) => el("tr", {},
+    el("td", { style: "white-space:nowrap" + (m.storage ? ";padding-left:22px;color:var(--muted)" : ";font-weight:600") }, m.storage ? gbName(m.storage) : m.model),
+    el("td", { style: "white-space:nowrap" }, m.referenceUsed != null ? `${euro0(m.referenceUsed)} gebr.` : "–",
+      m.referenceNew != null && m.referenceNew !== m.referenceUsed ? el("span", { style: "color:var(--muted)" }, ` · ${euro0(m.referenceNew)} neu`) : null,
+      m.basis?.startsWith("sold") ? el("span", { style: "color:var(--muted)" }, " (Verkäufe)") : null),
+    el("td", { style: "white-space:nowrap" }, Number.isFinite(limitOf(m)) ? euro0(Math.round(limitOf(m))) + (m.maxPrice && !m.storage ? " (fest)" : "") : "–"),
+    el("td", {}, m.cheapestBin ? el("a", { href: m.cheapestBin.url, target: "_blank", rel: "noopener" }, euro0(m.cheapestBin.price)) : "–"),
+    el("td", {}, `${m.offers} + ${m.auctions} Auktionen`),
+    el("td", {}, m.soldCount ? `${euro0(m.soldMedian)} (${m.soldCount})` : "–")))
+    : [el("tr", {}, el("td", { colspan: "6", style: "color:var(--muted)" }, "Noch keine Daten."))]));
+  document.getElementById("hyRejected").replaceChildren(...(d.rejected.length ? d.rejected.map((x) => el("tr", {},
+    el("td", { style: "white-space:nowrap" }, eur.format(x.price)), el("td", { style: "white-space:nowrap" }, x.model), el("td", {}, x.reason),
+    el("td", {}, el("a", { href: x.url, target: "_blank", rel: "noopener" }, x.title))))
+    : [el("tr", {}, el("td", { colspan: "4", style: "color:var(--muted)" }, "Keine."))]));
+  hyRender();
+}
+document.getElementById("hyType").onchange = (e) => { hy.type = e.target.value; hyRender(); };
+document.getElementById("hyCond").onchange = (e) => { hy.cond = e.target.value; hyRender(); };
+document.getElementById("hySort").onchange = (e) => { hy.sort = e.target.value; hyRender(); };
+hyLoad();
 
 function showTab(name) {
   if (!document.getElementById(`tab-${name}`)) name = "angebote";

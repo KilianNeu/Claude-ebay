@@ -2,7 +2,7 @@ name: Angebote aktualisieren
 
 on:
   push:
-    branches-ignore: [data, notify]
+    branches-ignore: [data, notify, handy]
   workflow_dispatch:
   schedule:
     - cron: "17 * * * *"   # stündlich, damit Auktionen kurz vor Ende erfasst werden
@@ -87,6 +87,10 @@ jobs:
           cp data/minipc.json data/minipc-stats.json _site/data/ 2>/dev/null || true
           cp data/ram.json data/ram-stats.json _site/data/ 2>/dev/null || true
           cp data/usage.json data/tables.json _site/data/ 2>/dev/null || true
+          # Handys laufen im eigenen Workflow (handy.yml) und legen ihre Daten im Branch handy ab
+          if git fetch --depth=1 origin handy; then
+            for f in handy.json handy-stats.json; do git show FETCH_HEAD:$f > _site/data/$f || rm -f _site/data/$f; done
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

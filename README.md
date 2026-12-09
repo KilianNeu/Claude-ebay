@@ -179,3 +179,24 @@ Danach folgt eine Zweitprüfung mit Live-Vergleich: frische Suche nach vergleich
 (gleiches Modell bzw. gleicher RAM-Markt, Server/Desktop getrennt, ohne weitere Angebote desselben
 Verkäufers, Ausreißer unter 50 % des Medians ignoriert). Gemeldet wird nur, wenn genug
 Vergleichsangebote da sind und der Gewinn auch gegen das günstigste davon und den Verkaufs-Median reicht.
+
+## Handys (eigene Kategorie, zum Selberkaufen)
+
+`scripts/handy.mjs` mit Konfiguration `handy.json` sucht Pixel 10 Pro XL und vergleichbare Flaggschiffe
+(Pixel 10 Pro, Pixel 11 Pro/XL, Galaxy S25 Ultra, OnePlus 15, Xiaomi 15 Ultra, vivo X300 Pro, Oppo Find X9 Pro).
+Anders als bei GPUs/RAM gibt es keine Gewinnrechnung: Schnäppchen = mindestens 15 % unter dem Marktpreis.
+
+- Eigener Workflow „Handys“ (`handy.yml`) alle 20 Minuten, eigener Branch `handy` für Verlauf
+  (`handy-history.json`), gemeldete Angebote (`handy-notified.json`) und die Seitendaten (`handy.json`).
+  Der stündliche Lauf holt `handy.json` von dort für den Reiter „Handys“.
+- Markt = Modell × Speicher (z. B. „Pixel 10 Pro XL 256 GB“); bei weniger als `minOffers` gebrauchten
+  Sofortkäufen gilt die Referenz des ganzen Modells. Referenz: Median der beobachteten Auktions-Endpreise
+  (ab `minSold`), sonst Median der gebrauchten Sofortkäufe. Neuware wird gegen neue Angebote verglichen.
+- `maxPrice` je Modell: feste Obergrenze (für Modelle mit wenig Angeboten, z. B. OnePlus 15).
+- Auktionen erscheinen erst 24 h vor Ende; Rabatt und Meldung erst in der letzten Phase.
+- ntfy (`NTFY_TOPIC_HANDY`, sonst `NTFY_TOPIC`): neue Sofortkauf-Schnäppchen und Auktionen in den letzten
+  `notify.auctionMinutes` (60) Minuten unter der Grenze, mit Höchstgebot. Der erste Lauf schickt nur eine Übersicht.
+- **Eigene API-Keys empfohlen:** Secrets `EBAY_HANDY_CLIENT_ID` / `EBAY_HANDY_CLIENT_SECRET` (ein zweites
+  Production-Keyset). Ohne sie nutzt die Handy-Suche die gemeinsamen Keys und läuft nur einmal pro Stunde
+  (≈ 20–35 Abfragen), damit der Schnellcheck sein Tagesbudget behält.
+- Lokal testen: `HANDY_DRY=1 HANDY_FORCE=1 EBAY_CLIENT_ID=… EBAY_CLIENT_SECRET=… node scripts/handy.mjs`

@@ -1,0 +1,38 @@
+{
+  "marketplace": "EBAY_DE",
+  "currency": "EUR",
+  "categoryIds": "9355",
+  "conditionIds": "1000|1500|2010|2020|2030|2500|2750|3000",
+  "minSellerFeedback": 5,
+  "minSellerPositive": 97,
+  "dealThreshold": 0.85,
+  "floorRatio": 0.45,
+  "minSold": 5,
+  "minOffers": 4,
+  "maxSettlePerRun": 15,
+  "notify": {
+    "auctionMinutes": 60,
+    "maxAgeMinutes": 120
+  },
+  "exclude": [
+    "defekt", "defekte", "defektes", "teildefekt", "bastler", "bastlerware", "ersatzteil", "ersatzteile",
+    "als ersatzteil", "for parts", "ohne funktion", "funktioniert nicht", "geht nicht", "startet nicht",
+    "reparatur", "wasserschaden", "display kaputt", "display defekt", "display gebrochen", "displayschaden",
+    "displaybruch", "riss", "gesprungen", "gesperrt", "frp", "icloud", "kontosperre", "konto gesperrt",
+    "blacklist", "attrappe", "dummy", "leerkarton", "nur ovp", "ovp leer", "nur karton", "nur verpackung",
+    "suche", "tausche", "tausch", "mainboard", "platine", "uk", "uk version", "import", "zoll", "china",
+    "hongkong", "hong kong", "konvolut", "mietkauf", "mit vertrag", "nur hülle",
+    "case only"
+  ],
+  "searches": [
+    { "label": "Pixel 10 Pro XL", "query": "pixel 10 pro xl", "pattern": "pixel\\s*10\\s*pro\\s*xl", "minPrice": 300, "note": "Das Wunschmodell" },
+    { "label": "Pixel 10 Pro", "query": "pixel 10 pro -xl -fold", "pattern": "pixel\\s*10\\s*pro(?!\\s*-?\\s*(xl|fold))", "minPrice": 250, "note": "Gleiche Kamera, kleiner" },
+    { "label": "Pixel 11 Pro XL", "query": "pixel 11 pro xl", "pattern": "pixel\\s*11\\s*pro\\s*xl", "minPrice": 400, "note": "Nachfolger, noch teurer" },
+    { "label": "Pixel 11 Pro", "query": "pixel 11 pro -xl -fold", "pattern": "pixel\\s*11\\s*pro(?!\\s*-?\\s*(xl|fold))", "minPrice": 350 },
+    { "label": "Galaxy S25 Ultra", "query": "galaxy s25 ultra", "pattern": "s\\s*25\\s*ultra", "minPrice": 300, "note": "Großer Markt, gute Preise" },
+    { "label": "OnePlus 15", "query": "oneplus 15 -15r", "pattern": "one\\s*plus\\s*15(?![0-9r])", "minPrice": 300, "maxPrice": 600, "note": "Wenig Angebote – feste Obergrenze" },
+    { "label": "Xiaomi 15 Ultra", "query": "xiaomi 15 ultra", "pattern": "xiaomi\\s*15\\s*ultra", "minPrice": 300 },
+    { "label": "vivo X300 Pro", "query": "vivo x300 pro", "pattern": "x\\s*300\\s*pro", "minPrice": 300, "maxPrice": 700, "note": "Wenig Angebote – feste Obergrenze" },
+    { "label": "Oppo Find X9 Pro", "query": "oppo find x9 pro", "pattern": "find\\s*x\\s*9\\s*pro", "minPrice": 300, "maxPrice": 700, "note": "Wenig Angebote – feste Obergrenze" }
+  ]
+}
